@@ -72,12 +72,17 @@ and depend on the `refl` module. Types live in the `refl::` namespace and are in
 
 ## Building & testing
 
+From a clean checkout, create a locked [YAE](https://github.com/Sunday111/yae) workspace.
+Run builds and edit sources in its project worktree.
+
 ```sh
-yae build refl_tests
-yae run refl_tests
+yae workspace create ../refl-workspace --project_dir "$PWD" --locked
+cd ../refl-workspace/refl
+yae build --frozen refl_tests
+yae run --frozen refl_tests
 ```
 
-The root `CMakeLists.txt` is yae-generated; CI runs on every push.
+CI runs these checks on pull requests and pushes to `main`. YAE generates the CMake files.
 
 The repo carries its own `.clang-format` / `.clang-tidy`. Once `build/` exists, both checks
 run against it:
