@@ -1,6 +1,7 @@
 #include <cstdint>
 #include <type_traits>
 
+#include "cross_tu_identity.hpp"
 #include "gtest/gtest.h"
 #include "refl/get_static_type_info.hpp"
 
@@ -138,3 +139,137 @@ TEST(StaticTypeInfoTest, SupportsConceptsLookupAndOptionalEnumParsing)
     static_assert(duplicate_methods.AllMethods.IsAmbiguous("same"));
     static_assert(!CanFindDuplicateMethod<decltype(duplicate_methods)>);
 }
+
+namespace
+{
+struct InheritedIdentity : StaticIdentity
+{
+};
+
+struct Left : StaticIdentity
+{
+    int field{};
+    static constexpr auto ReflectType() { return refl::StaticClassTypeInfo<Left>("Left", {}).Base<StaticIdentity>(); }
+};
+struct Right : StaticIdentity
+{
+    static constexpr auto ReflectType() { return refl::StaticClassTypeInfo<Right>("Right", {}).Base<StaticIdentity>(); }
+};
+struct Diamond : Left, Right
+{
+    static constexpr auto ReflectType()
+    {
+        return refl::StaticClassTypeInfo<Diamond>("Diamond", {}).Base<Left>().Base<Right>();
+    }
+};
+struct First : virtual StaticIdentity
+{
+    static constexpr auto ReflectType() { return refl::StaticClassTypeInfo<First>("First", {}).Base<StaticIdentity>(); }
+};
+struct Second : virtual StaticIdentity
+{
+    virtual ~Second() = default;
+    virtual void Run() = 0;
+    static constexpr auto ReflectType()
+    {
+        return refl::StaticClassTypeInfo<Second>("Second", {}).Base<StaticIdentity>();
+    }
+};
+struct Shared : First, Second
+{
+    static constexpr auto ReflectType()
+    {
+        return refl::StaticClassTypeInfo<Shared>("Shared", {}).Base<First>().Base<Second>();
+    }
+};
+struct Offset : Shared
+{
+    void Run() override {}
+    static constexpr auto ReflectType() { return refl::StaticClassTypeInfo<Offset>("Offset", {}).Base<Shared>(); }
+};
+
+TEST(StaticReflection, SharesIdentityByValue)
+{
+    EXPECT_EQ(StaticGuidFromA(), refl::GetStaticTypeGUID<StaticIdentity>());
+    EXPECT_EQ(StaticNameFromA(), refl::GetStaticTypeInfo<StaticIdentity>().type_name);
+}
+
+TEST(StaticReflection, SkipsAmbiguousBase)
+{
+    Diamond object;
+    int count = 0;
+    refl::ForEachBaseView(
+        object,
+        [&]<class T>(T& view)
+        {
+            static_assert(std::is_same_v<T, Left> || std::is_same_v<T, Right>);
+            EXPECT_EQ(&view, static_cast<T*>(&object));
+            ++count;
+        });
+    EXPECT_EQ(count, 2);
+}
+
+TEST(StaticReflection, VisitsSharedVirtualBaseOnce)
+{
+    const Offset instance;
+    const Shared& object = instance;
+    int count = 0;
+    refl::ForEachBaseView(
+        object,
+        [&]<class T>(T& view)
+        {
+            static_assert(std::is_const_v<T>);
+            EXPECT_EQ(&view, static_cast<T*>(&object));
+            ++count;
+        });
+    EXPECT_EQ(count, 3);
+}
+
+TEST(StaticReflection, AdjustsTransitiveBase)
+{
+    Offset object;
+    Second* result = nullptr;
+    refl::ForEachBaseView(
+        object,
+        [&]<class T>(T& view)
+        {
+            if constexpr (std::is_same_v<T, Second>) result = &view;
+        });
+    EXPECT_EQ(result, static_cast<Second*>(&object));
+}
+}  // namespace
+
+template <class Base>
+concept AcceptsBase = requires { refl::StaticClassTypeInfo<Left>("Left", {}).template Base<Base>(); };
+static_assert(!AcceptsBase<const StaticIdentity>);
+
+template <>
+struct refl::TypeReflectionProvider<InheritedIdentity>
+{
+    static void ReflectType(refl::TypeReflector<InheritedIdentity>& type)
+    {
+        type.SetName("InheritedIdentity");
+        type.SetGUID(edt::GUID::Create("1E2ABA8B-0984-441C-B613-C7451FE8B415"));
+    }
+};
+
+namespace
+{
+template <class T>
+concept HasBaseViews = requires(T& value) { refl::ForEachBaseView(value, [](auto&) {}); };
+static_assert(!HasBaseViews<InheritedIdentity>);
+static_assert(!refl::IsTypeStaticallyReflected<InheritedIdentity>);
+struct DynamicLeaf : InheritedIdentity
+{
+    static void ReflectType(refl::TypeReflector<DynamicLeaf>& type)
+    {
+        type.SetName("DynamicLeaf");
+        type.SetGUID(edt::GUID::Create("9CFE3E77-555D-4C1B-BEFC-10253629D2C2"));
+        type.SetBaseClass<InheritedIdentity>();
+    }
+};
+TEST(StaticReflection, RespectsDynamicProviderForDerivedClass)
+{
+    EXPECT_TRUE(refl::GetTypeInfo<DynamicLeaf>()->IsA(refl::GetTypeInfo<InheritedIdentity>()->GetGuid()));
+}
+}  // namespace

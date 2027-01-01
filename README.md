@@ -9,6 +9,10 @@ Dependencies:
 
 The type registry has normal function-local static lifetime within the linked image, and the per-type caches are inline state. Every translation unit in one executable observes the same reflected `Type` identity. Reflection or metadata access during static teardown after the registry has been destroyed is unsupported. Loading refl independently into multiple shared libraries or plugins is also unsupported: each dynamic shared object may own a separate registry and cache, so reflected pointers and registration identity must not cross DSO boundaries.
 
+Compare explicit, stable `GetStaticTypeGUID<T>()` values across translation units or code reloads. Copy names for diagnostics before unloading code that owns their storage. A derived class needs its own reflection declaration or provider. Inheriting a static method alone does not supply a new identity.
+
+`ForEachBaseView(object, visitor)` passes a reference to each distinct accessible, unambiguous reflected base, including indirect bases. It preserves constness and visits a shared virtual base once. Each reference borrows the original object.
+
 ## Metadata API
 
 The metadata API has no polymorphic extension points: `Type`, `Field`, `Function`, and `TypeRegistry` are

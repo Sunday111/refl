@@ -1,0 +1,5 @@
+if(MSVC)
+    target_compile_options(refl_tests PRIVATE /GR-)
+else()
+    target_compile_options(refl_tests PRIVATE -fno-rtti)
+endif()

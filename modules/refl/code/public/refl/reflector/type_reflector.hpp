@@ -3,7 +3,7 @@
 #include "../detail/make_type_comparison_operators.hpp"
 #include "../detail/make_type_special_members.hpp"
 #include "../detail/member_pointer_owner.hpp"
-#include "../reflection_provider.hpp"
+#include "../static_type/traits.hpp"
 #include "../type.hpp"
 #include "field_reflector.hpp"
 #include "function_reflector.hpp"
@@ -62,7 +62,7 @@ private:
         {
             m_type->SetBaseConversion(GetTypeInfo<Base>(), nullptr);
         }
-        if constexpr (requires { Base::ReflectType(); } || requires { TypeReflectionProvider<Base>::ReflectType(); })
+        if constexpr (IsTypeStaticallyReflected<Base>)
         {
             GetStaticTypeInfo<Base>().ForEachBase([&]<typename Ancestor> { AddBaseConversions<Ancestor>(); });
         }

@@ -148,11 +148,13 @@ struct StaticClassTypeInfo
     {
     }
 
+    using ReflectedType = T;
     using BaseClasses = Bases;
     inline static constexpr auto AllMethods = methods + inherited_methods;
     inline static constexpr auto AllFields = fields + inherited_fields;
 
     template <typename NewBase>
+        requires std::is_same_v<NewBase, std::remove_cv_t<NewBase>>
     [[nodiscard]] inline constexpr auto Base() const
     {
         using CurrentMethods = decltype(methods);
