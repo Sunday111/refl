@@ -21,6 +21,7 @@ set(module_source_files
     ${CMAKE_CURRENT_SOURCE_DIR}/code/public/refl/static_type/enum.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/public/refl/static_type/fundamental.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/public/refl/static_type/fundamental_predefined.hpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/code/public/refl/static_type/traits.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/public/refl/type.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/public/refl/type_comparison_operators.hpp
     ${CMAKE_CURRENT_SOURCE_DIR}/code/public/refl/type_flag.hpp

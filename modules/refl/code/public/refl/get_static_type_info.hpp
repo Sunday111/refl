@@ -3,33 +3,11 @@
 #include "edt/template/is_specialization.hpp"
 #include "reflection_provider.hpp"
 #include "reflector/type_reflector.hpp"
-#include "static_type/class.hpp"
-#include "static_type/enum.hpp"
-#include "static_type/fundamental.hpp"
+#include "static_type/traits.hpp"
 #include "type_registry.hpp"
 
 namespace refl
 {
-
-template <typename Test>
-concept IsStaticTypeInfoTrait = detail::IsStaticClassTypeInfo<Test> || detail::IsStaticEnumTypeInfo<Test> ||
-                                detail::IsStaticFundamentalTypeInfo<Test>;
-
-template <typename T>
-concept HasConstexprReflectTypeMethod = requires() {
-    { std::remove_cv_t<T>::ReflectType() } -> IsStaticTypeInfoTrait;
-};
-
-template <typename T>
-concept HasConstexprReflectionProvider = requires() {
-    { TypeReflectionProvider<std::remove_cv_t<T>>::ReflectType() } -> IsStaticTypeInfoTrait;
-};
-
-template <typename T>
-concept HasConstexprRelectionProvider = HasConstexprReflectionProvider<T>;
-
-template <typename T>
-concept IsTypeStaticallyReflected = HasConstexprReflectTypeMethod<T> || HasConstexprReflectionProvider<T>;
 
 template <typename T>
 [[nodiscard]] inline constexpr auto GetStaticTypeInfo()
@@ -50,6 +28,45 @@ template <typename T>
 [[nodiscard]] inline constexpr edt::GUID GetStaticTypeGUID()
 {
     return GetStaticTypeInfo<T>().guid;
+}
+
+namespace detail
+{
+template <typename... Seen, typename T, typename Visitor, typename Base, typename... Rest>
+constexpr void VisitBases(T& object, Visitor& visitor, std::tuple<Base, Rest...>*)
+{
+    if constexpr ((std::is_same_v<Base, Seen> || ...))
+    {
+        if constexpr (sizeof...(Rest) > 0)
+            detail::VisitBases<Seen...>(object, visitor, static_cast<std::tuple<Rest...>*>(nullptr));
+    }
+    else
+    {
+        using View = std::conditional_t<std::is_const_v<T>, const Base, Base>;
+        if constexpr (std::is_convertible_v<T*, View*>)
+        {
+            View& view = object;
+            visitor(view);
+        }
+        [&]<typename... Ancestors>(std::tuple<Ancestors...>*)
+        {
+            if constexpr (sizeof...(Rest) + sizeof...(Ancestors) > 0)
+                detail::VisitBases<Seen..., Base>(
+                    object,
+                    visitor,
+                    static_cast<std::tuple<Ancestors..., Rest...>*>(nullptr));
+        }(static_cast<typename decltype(GetStaticTypeInfo<Base>())::BaseClasses*>(nullptr));
+    }
+}
+}  // namespace detail
+
+template <typename T, typename Visitor>
+    requires IsTypeStaticallyReflected<T> && detail::IsStaticClassTypeInfo<decltype(GetStaticTypeInfo<T>())> &&
+             (!std::is_volatile_v<T>)
+constexpr void ForEachBaseView(T& object, Visitor&& visitor)
+{
+    using Bases = typename decltype(GetStaticTypeInfo<T>())::BaseClasses;
+    if constexpr (std::tuple_size_v<Bases> > 0) detail::VisitBases(object, visitor, static_cast<Bases*>(nullptr));
 }
 }  // namespace refl
 

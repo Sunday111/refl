@@ -17,3 +17,15 @@ refl::TypeRegistry* GetCrossTranslationUnitRegistryFromA();
 refl::TypeRegistry* GetCrossTranslationUnitRegistryFromB();
 std::size_t GetCrossTranslationUnitRegistryCountFromA();
 const refl::Type* FindCrossTranslationUnitTypeFromB();
+
+struct StaticIdentity
+{
+    static constexpr auto ReflectType()
+    {
+        return refl::StaticClassTypeInfo<StaticIdentity>(
+            "StaticIdentity",
+            edt::GUID::Create("3097AB04-8B13-48EB-AE70-432127310DFD"));
+    }
+};
+edt::GUID StaticGuidFromA();
+std::string_view StaticNameFromA();

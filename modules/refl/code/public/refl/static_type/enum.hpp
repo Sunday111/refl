@@ -25,6 +25,7 @@ struct EnumValue
 template <typename T, size_t num_values = 0>
 struct StaticEnumTypeInfo
 {
+    using ReflectedType = T;
     constexpr StaticEnumTypeInfo(std::string_view in_type_name, edt::GUID in_guid)
         : guid(in_guid),
           type_name(in_type_name)

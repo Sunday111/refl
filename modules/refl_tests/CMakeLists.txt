@@ -25,6 +25,7 @@ target_link_libraries(refl_tests PRIVATE refl
 target_include_directories(refl_tests PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/code/public)
 target_include_directories(refl_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/code/private)
 enable_debug_info_compression_for(refl_tests)
+include(${CMAKE_CURRENT_SOURCE_DIR}/no_rtti.cmake)
 enable_testing()
 include(GoogleTest)
 gtest_discover_tests(refl_tests)

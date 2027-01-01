@@ -1,5 +1,6 @@
 {
     "ModuleType": "Executable",
+    "ExtraCMakeFiles": ["no_rtti"],
     "EnableTesting": true,
     "Dependencies": {
         "Public": [],

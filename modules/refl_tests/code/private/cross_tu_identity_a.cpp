@@ -14,3 +14,12 @@ std::size_t GetCrossTranslationUnitRegistryCountFromA()
 {
     return refl::GetTypeRegistry()->GetTypesCount();
 }
+
+edt::GUID StaticGuidFromA()
+{
+    return refl::GetStaticTypeGUID<StaticIdentity>();
+}
+std::string_view StaticNameFromA()
+{
+    return refl::GetStaticTypeInfo<StaticIdentity>().type_name;
+}

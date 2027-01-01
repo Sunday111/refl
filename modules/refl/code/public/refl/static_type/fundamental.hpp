@@ -17,6 +17,7 @@ class TypeReflector;
 template <typename T>
 struct StaticFundamentalTypeInfo
 {
+    using ReflectedType = T;
     constexpr StaticFundamentalTypeInfo(std::string_view in_type_name, edt::GUID in_guid)
         : guid(in_guid),
           type_name(in_type_name)
